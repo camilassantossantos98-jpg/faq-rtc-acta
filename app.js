@@ -37,7 +37,7 @@ const acta = e => /@acta\.com\.br$/i.test(String(e || '').trim());
   As permissões são garantidas pelo banco; o site só esconde botões que não se aplicam.
 */
 const CFG = window.FAQ_CONFIG || {};
-const configurado = !!(window.supabase && CFG.url && CFG.chave && !/COLE-AQUI/.test(CFG.url + CFG.chave));
+const configurado = !!(window.supabase && CFG.url && CFG.chave && !/COLE[-_]AQUI/.test(CFG.url + CFG.chave));
 const sb = configurado ? window.supabase.createClient(CFG.url, CFG.chave) : null;
 
 const P = new Map(), R = new Map();
