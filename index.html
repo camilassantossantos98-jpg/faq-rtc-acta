@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <header class="top">
@@ -19,7 +19,9 @@
     <nav class="nav" id="nav" aria-label="Principal" hidden>
       <a href="#inicio" data-r="inicio">Início</a>
       <a href="#sumario" data-r="sumario">Sumário</a>
+      <a href="#lista" data-r="lista">Lista geral</a>
       <a href="#pendentes" data-r="pendentes">Aguardando resposta <b id="nPend"></b></a>
+      <a href="#acessos" data-r="acessos" id="navAcessos" hidden>Acessos</a>
       <a href="#enviar" class="cta" data-r="enviar">Enviar dúvida</a>
     </nav>
     <div class="conta" id="conta" hidden>
@@ -45,7 +47,25 @@
         <div class="field"><label for="lSenha">Senha</label><input id="lSenha" type="password" autocomplete="current-password"></div>
         <p class="msg" id="lMsg" role="status"></p>
         <button class="btn" type="submit">Entrar</button>
-        <p class="ajuda">Esqueceu a senha ou ainda não tem acesso? Fale com o responsável pelo site.</p>
+        <a class="btn ghost primeiro" href="#primeiro-acesso">Primeiro acesso? Crie sua senha</a>
+        <p class="ajuda">No primeiro acesso, use o código pessoal que você recebeu. Esqueceu a senha ou não tem código? Fale com o responsável pelo site.</p>
+      </form>
+    </div>
+  </section>
+
+  <section id="v-primeiro" class="view" hidden>
+    <div class="login-wrap">
+      <form id="fPrim" class="login-card" novalidate>
+        <img src="logo-acta.png" alt="ACTA Consultores" width="117" height="54">
+        <h1>Primeiro acesso</h1>
+        <p class="sub">Crie a sua senha com o código pessoal que você recebeu do responsável pelo site.</p>
+        <div class="field"><label for="faEmail">Seu e-mail</label><input id="faEmail" type="email" autocomplete="username" inputmode="email" placeholder="nome@acta.com.br"></div>
+        <div class="field"><label for="faCod">Código de acesso</label><input id="faCod" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="Ex.: K7MP2QXA"></div>
+        <div class="field"><label for="faSenha">Crie sua senha</label><small>Mínimo de 8 caracteres.</small><input id="faSenha" type="password" autocomplete="new-password"></div>
+        <div class="field"><label for="faSenha2">Repita a senha</label><input id="faSenha2" type="password" autocomplete="new-password"></div>
+        <p class="msg" id="faMsg" role="status"></p>
+        <button class="btn" type="submit">Criar minha senha e entrar</button>
+        <p class="ajuda"><a href="#inicio">Já tenho senha: voltar para Entrar</a></p>
       </form>
     </div>
   </section>
@@ -65,6 +85,7 @@
           <h2>Sumário por assunto</h2>
           <ol id="tocHome" class="toc"></ol>
           <a href="#sumario" class="more">Ver o sumário completo, pergunta a pergunta</a>
+          <a href="#lista" class="more">Ler todas as perguntas com as respostas (lista geral)</a>
         </aside>
       </div>
     </div>
@@ -85,12 +106,63 @@
     <div class="band"><div class="wrap">
       <p class="crumb"><a href="#inicio">Início</a> › Sumário</p>
       <h1>Sumário por assunto</h1>
-      <p class="sub">Todas as perguntas, organizadas por assunto e numeradas para referência.</p>
+      <p class="sub">Todas as perguntas, organizadas por assunto e numeradas para referência. Para ler tudo já com as respostas, abra a <a href="#lista">lista geral</a>.</p>
       <label class="filtro"><span class="sr">Filtrar o sumário</span><input id="fsum" type="search" placeholder="Filtrar perguntas do sumário" autocomplete="off"></label>
     </div></div>
     <div class="wrap sec">
       <p class="legenda"><i class="dot ok"></i> respondida <i class="dot"></i> aguardando resposta</p>
       <div class="sum" id="sumList"></div>
+    </div>
+  </section>
+
+  <section id="v-lista" class="view" hidden>
+    <div class="band"><div class="wrap">
+      <p class="crumb"><a href="#inicio">Início</a> › Lista geral</p>
+      <h1>Lista geral de perguntas e respostas</h1>
+      <p class="sub" id="lgSub">Todas as perguntas do FAQ numa página só, por assunto, cada uma com a resposta completa.</p>
+      <div class="lg-tools">
+        <label class="filtro"><span class="sr">Filtrar a lista geral</span><input id="flg" type="search" placeholder="Filtrar por palavra, tema ou artigo" autocomplete="off"></label>
+        <div class="seg" role="group" aria-label="Quais perguntas mostrar">
+          <button type="button" data-lg="todas" aria-pressed="true">Todas</button>
+          <button type="button" data-lg="resp" aria-pressed="false">Respondidas</button>
+          <button type="button" data-lg="pend" aria-pressed="false">Aguardando</button>
+        </div>
+        <button class="btn ghost" type="button" id="lgPrint">Imprimir ou salvar em PDF</button>
+      </div>
+    </div></div>
+    <div class="wrap sec">
+      <nav class="lg-idx" id="lgIdx" aria-label="Ir para o assunto"></nav>
+      <div id="lgList"></div>
+    </div>
+  </section>
+
+  <section id="v-acessos" class="view" hidden>
+    <div class="band"><div class="wrap">
+      <p class="crumb"><a href="#inicio">Início</a> › Acessos</p>
+      <h1>Acessos ao FAQ</h1>
+      <p class="sub">Só administradores veem esta página. Libere os e-mails da equipe e envie a cada pessoa o código dela. Com ele, a pessoa cria a própria senha em “Primeiro acesso”.</p>
+    </div></div>
+    <div class="wrap page">
+      <div>
+        <form id="fAcesso" class="form" novalidate>
+          <div class="field"><label for="acEmails">E-mails para liberar</label><small>Cole a lista: um por linha, ou separados por vírgula ou ponto e vírgula. Só entram e-mails @acta.com.br.</small><textarea id="acEmails" rows="5" spellcheck="false"></textarea></div>
+          <p class="msg" id="acMsg" role="status"></p>
+          <button class="btn" type="submit">Liberar acesso e gerar códigos</button>
+        </form>
+        <div class="ac-head">
+          <h2>Pessoas na lista <small id="acCont"></small></h2>
+          <button class="btn ghost" type="button" id="acCsv">Baixar planilha dos códigos</button>
+        </div>
+        <p class="msg" id="acMsg2" role="status"></p>
+        <div class="scroll"><table class="ac">
+          <thead><tr><th scope="col">Pessoa</th><th scope="col">Situação</th><th scope="col">Código</th><th scope="col"><span class="sr">Ações</span></th></tr></thead>
+          <tbody id="acList"></tbody>
+        </table></div>
+      </div>
+      <aside class="side"><h3>Como a pessoa entra</h3>
+        <ol class="dicas"><li>Você libera o e-mail aqui e o site gera um código pessoal.</li><li>Você manda o código à pessoa: “Enviar pelo Outlook” já abre o e-mail pronto.</li><li>Ela abre o site, clica em “Primeiro acesso”, informa e-mail e código e cria a senha.</li><li>O código vale uma vez só. Depois, ela entra com e-mail e senha.</li></ol>
+        <p>Se a pessoa perder o código antes de usar, gere outro. “Remover” tira o acesso ao conteúdo na hora; dá para liberar de novo depois.</p>
+      </aside>
     </div>
   </section>
 
@@ -169,6 +241,6 @@
 </footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js" integrity="sha384-WNkkpSDVun++lc5olg6hk3UJoG6WIndnfdfLtjOTYBJYWqroRMUETn46wGgXAmM5" crossorigin="anonymous"></script>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

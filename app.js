@@ -15,7 +15,7 @@ const ASSUNTOS = [
   'Contratos, preços e gestão',
   'ICMS: benefícios e saldos credores'
 ];
-const VIEWS = ['inicio', 'sumario', 'pendentes', 'enviar'];
+const VIEWS = ['inicio', 'sumario', 'lista', 'pendentes', 'enviar', 'acessos'];
 const $ = s => document.querySelector(s);
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ESC[c]);
@@ -41,13 +41,13 @@ const configurado = !!(window.supabase && CFG.url && CFG.chave && !/COLE[-_]AQUI
 const sb = configurado ? window.supabase.createClient(CFG.url, CFG.chave) : null;
 
 const P = new Map(), R = new Map();
-const S = { pronto: !sb, me: '', email: '', nome: '', admin: false, pOk: false, fail: false, ultima: 0, vis: '',
-  q: '', fq: '', cur: { v: '', a: null }, edit: null, openEd: null, pre: null, preq: '', names: {}, del: {} };
+const S = { pronto: !sb, me: '', email: '', nome: '', admin: false, ok: true, pOk: false, fail: false, ultima: 0, vis: '',
+  q: '', fq: '', lq: '', lg: 'todas', ac: null, acFail: false, acNomes: {}, cur: { v: '', a: null }, edit: null, openEd: null, pre: null, preq: '', names: {}, del: {} };
 
 const resps = id => R.get(id) || [];
 const temResp = id => resps(id).length > 0;
 const all = () => [...P.values()];
-const pode = () => !!S.me && acta(S.email);
+const pode = () => !!S.me && acta(S.email) && S.ok;
 const respondi = id => resps(id).some(r => r.autor === S.me);
 const nome = uid => (uid && S.names[uid]) || '';
 const por = uid => { const n = nome(uid); return n ? ' por ' + esc(n) : ' pela equipe ACTA'; };
@@ -121,15 +121,17 @@ function resposta(q, comAcoes) {
 
 /* ---------- telas ---------- */
 function renderNav() {
-  const dentro = S.vis !== 'login' && S.vis !== 'carregando';
+  const dentro = !['login', 'carregando', 'primeiro'].includes(S.vis);
   $('#nav').hidden = !dentro; $('#conta').hidden = !dentro;
   $('#bConta').textContent = S.nome || S.email;
   $('#equipe').hidden = !(dentro && S.admin);
+  $('#navAcessos').hidden = !S.admin;
   const pend = all().filter(q => !temResp(q.id)).length;
   $('#nPend').textContent = pend || '';
   document.querySelectorAll('#nav a[data-r]').forEach(a => a.dataset.r === S.cur.v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   let m = '';
   if (dentro && !acta(S.email)) m = 'Este login não é de um e-mail @acta.com.br e não tem acesso ao conteúdo do FAQ.';
+  else if (dentro && !S.ok) m = 'Seu acesso ao conteúdo do FAQ não está liberado. Fale com o responsável pelo site.';
   else if (dentro && S.fail) m = 'Não foi possível atualizar as perguntas. Verifique sua conexão; a página tenta de novo sozinha.';
   $('#aviso').hidden = !m; $('#avisoTxt').textContent = m;
 }
@@ -183,6 +185,92 @@ function renderSumario() {
   }).join('');
   const e = estado();
   $('#sumList').innerHTML = e ? `<p class="vazio">${esc(e)}</p>` : (t.length && !hits ? `<p class="vazio">Nenhuma pergunta encontrada para “${esc(S.fq.trim())}”.</p>` : html);
+}
+
+// lista geral: todas as perguntas com as respostas completas, numa página só
+function renderLista() {
+  const t = toks(S.lq), f = S.lg, tot = all().length;
+  let n = 0;
+  const secs = grupos().map(g => {
+    const its = g.itens.map((q, j) => ({ q, num: g.n + '.' + (j + 1) }))
+      .filter(({ q }) => f === 'todas' || (f === 'resp') === temResp(q.id))
+      .filter(({ q }) => !t.length || t.every(x => fold([q.texto, q.detalhe, g.nome, textoResp(q.id)].join(' ')).includes(x)));
+    n += its.length;
+    return its.length ? { g, its } : null;
+  }).filter(Boolean);
+  document.querySelectorAll('[data-lg]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lg === f)));
+  const e = estado();
+  $('#lgSub').textContent = e || (n === tot ? `${plural(tot, 'pergunta', 'perguntas')} numa página só, por assunto, cada uma com a resposta completa.` : `Mostrando ${n} de ${plural(tot, 'pergunta', 'perguntas')}.`);
+  $('#lgIdx').innerHTML = secs.length > 1 ? secs.map(({ g, its }) => `<button type="button" data-ir="l-${g.slug}">${g.n}. ${esc(g.nome)}<b>${its.length}</b></button>`).join('') : '';
+  $('#lgList').innerHTML = e ? `<p class="vazio">${esc(e)}</p>` : secs.length ? secs.map(({ g, its }) => `<section class="lg-sec" id="l-${g.slug}"><h2>${g.n}. ${esc(g.nome)}</h2>` +
+    its.map(({ q, num }) => `<article class="lg-q"><h3><span class="n">${num}</span><span>${t.length ? hl(q.texto, t) : esc(q.texto)}</span></h3>` +
+      (q.detalhe ? `<div class="ctx"><b>Contexto enviado</b><div class="rich">${rich(q.detalhe)}</div></div>` : '') + resposta(q, false) +
+      `<p class="lg-link"><a href="#pergunta-${esc(q.id)}">${temResp(q.id) ? 'Abrir a página desta pergunta' : 'Abrir a pergunta para responder'}</a></p></article>`).join('') + '</section>').join('')
+    : `<p class="vazio">Nenhuma pergunta encontrada${t.length ? ` para “${esc(S.lq.trim())}”` : ''}.</p>`;
+}
+
+/* ---------- acessos (administrador) ---------- */
+const fmtCod = c => c ? c.slice(0, 4) + '-' + c.slice(4) : '';
+const linkSite = () => location.origin + location.pathname;
+const EMAIL_ACTA = /^[^@\s]+@acta\.com\.br$/;
+function mensagem(x) {
+  return `Olá!\n\nSeu acesso ao FAQ da Reforma Tributária da ACTA foi liberado. Para entrar pela primeira vez:\n\n` +
+    `1. Abra o site: ${linkSite()}#primeiro-acesso\n2. Informe o seu e-mail (${x.email}) e o seu código pessoal: ${fmtCod(x.codigo)}\n3. Crie a sua senha.\n\n` +
+    `O código vale uma vez só. Depois, é só entrar com o seu e-mail e a senha que você criou.`;
+}
+const mailto = x => `mailto:${x.email}?subject=${encodeURIComponent('Seu acesso ao FAQ da Reforma Tributária (ACTA)')}&body=${encodeURIComponent(mensagem(x).replace(/\n/g, '\r\n'))}`;
+
+let acSeq = 0;
+async function carregarAcessos() {
+  if (!S.admin || !sb) return;
+  const n = ++acSeq;
+  try {
+    const [a, p] = await Promise.all([sb.from('acessos').select('email,codigo,criado_em,usado_em').order('email'), sb.from('perfis').select('email,nome')]);
+    if (a.error) throw a.error;
+    if (n !== acSeq) return;
+    S.acNomes = {};
+    for (const x of p.data || []) if (x.nome) S.acNomes[str(x.email).toLowerCase()] = x.nome;
+    S.ac = a.data || []; S.acFail = false;
+  } catch (e) { if (n === acSeq) S.acFail = true; }
+  if (S.cur.v === 'acessos') renderAcessos();
+}
+function renderAcessos() {
+  const l = S.ac;
+  if (!l) {
+    $('#acCont').textContent = '';
+    $('#acList').innerHTML = `<tr><td colspan="4" class="vazio">${S.acFail ? 'Não foi possível carregar a lista. Atualize a página.' : 'Carregando…'}</td></tr>`;
+    return;
+  }
+  const ja = l.filter(x => x.usado_em).length;
+  $('#acCont').textContent = l.length ? `${plural(l.length, 'pessoa', 'pessoas')} · ${ja} com senha · ${l.length - ja} aguardando` : '';
+  $('#acCsv').disabled = !l.length;
+  $('#acList').innerHTML = l.length ? l.map(x => {
+    const e = x.email, nm = S.acNomes[e] || '', eu = e === S.email.toLowerCase(), b = [];
+    if (!x.usado_em && x.codigo) {
+      b.push(`<a class="btn sm" href="${esc(mailto(x))}">Enviar pelo Outlook</a>`);
+      b.push(`<button class="btn ghost sm" type="button" data-ac="copiar" data-e="${esc(e)}">Copiar mensagem</button>`);
+    }
+    if (!x.usado_em) b.push(`<button class="btn ghost sm" type="button" data-ac="novo" data-e="${esc(e)}">Gerar outro código</button>`);
+    if (!eu) b.push(`<button class="btn danger sm" type="button" data-ac="remover" data-e="${esc(e)}">${S.del['a:' + e] ? 'Clique de novo para remover' : 'Remover'}</button>`);
+    return `<tr><td><b>${esc(nm || e)}</b>${nm ? `<br><small>${esc(e)}</small>` : ''}${eu ? '<br><small>(você)</small>' : ''}</td>` +
+      `<td>${x.usado_em ? '<i class="pill ok">Já tem senha</i>' : '<i class="pill wait">Aguardando primeiro acesso</i>'}</td>` +
+      `<td>${x.codigo ? `<code>${esc(fmtCod(x.codigo))}</code>` : '<span class="opt">—</span>'}</td>` +
+      `<td><div class="ac-acts">${b.join('')}</div></td></tr>`;
+  }).join('') : '<tr><td colspan="4" class="vazio">Ninguém na lista ainda. Cole os e-mails acima.</td></tr>';
+}
+async function copiar(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) {}
+  const ta = document.createElement('textarea');
+  ta.value = t; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+  document.body.appendChild(ta); ta.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+  ta.remove(); return ok;
+}
+
+function renderPrimeiro() {
+  $('#fPrim').querySelectorAll('input,button').forEach(x => x.disabled = !sb);
+  if (!sb) msg('#faMsg', 'Não foi possível carregar o componente de login. Verifique sua conexão e atualize a página.', 'note');
+  if (!$('#faEmail').value && acta($('#lEmail').value)) $('#faEmail').value = $('#lEmail').value.trim().toLowerCase();
 }
 
 function renderAssunto(sl) {
@@ -251,10 +339,13 @@ function renderEnviar() {
 function render() {
   renderNav();
   if (S.vis === 'login') return renderLogin();
+  if (S.vis === 'primeiro') return renderPrimeiro();
   if (S.vis === 'carregando') return;
   const { v, a } = S.cur;
   if (v === 'inicio') renderInicio();
   else if (v === 'sumario') renderSumario();
+  else if (v === 'lista') renderLista();
+  else if (v === 'acessos') renderAcessos();
   else if (v === 'assunto') renderAssunto(a);
   else if (v === 'pergunta') renderPergunta(a);
   else if (v === 'pendentes') renderPendentes();
@@ -267,12 +358,14 @@ function route() {
   if (h.startsWith('pergunta-')) { v = 'pergunta'; a = h.slice(9); }
   else if (h.startsWith('assunto-')) { v = 'assunto'; a = h.slice(8); }
   else if (!VIEWS.includes(h)) v = 'inicio';
-  const vis = !S.pronto ? 'carregando' : S.me ? v : 'login';
+  if (v === 'acessos' && !S.admin) v = 'inicio';
+  const vis = !S.pronto ? 'carregando' : S.me ? v : h === 'primeiro-acesso' ? 'primeiro' : 'login';
   const mudou = S.cur.v !== v || S.cur.a !== a || S.vis !== vis;
   S.cur = { v, a }; S.vis = vis;
   if (mudou) {
     S.edit = null; $('#pqEdit').innerHTML = ''; msg('#pqMsg', '');
     if (v === 'enviar') msg('#eMsg', '');
+    if (vis === 'acessos') { msg('#acMsg2', ''); carregarAcessos(); }
     document.querySelectorAll('main > .view').forEach(s => s.hidden = s.id !== 'v-' + vis);
     window.scrollTo(0, 0);
   }
@@ -321,18 +414,19 @@ async function aoEntrar(sessao) {
   const u = sessao && sessao.user, uid = u ? u.id : '';
   const primeira = !S.pronto; S.pronto = true;
   if (uid === S.me && !primeira) return;
-  S.me = uid; S.email = u ? str(u.email) : ''; S.nome = ''; S.admin = false; S.pOk = false; S.fail = false; S.del = {};
+  S.me = uid; S.email = u ? str(u.email) : ''; S.nome = ''; S.admin = false; S.ok = true; S.pOk = false; S.fail = false; S.del = {}; S.ac = null; S.acNomes = {};
   P.clear(); R.clear(); S.names = {};
   if ($('#dConta').open) $('#dConta').close();
   route();
   if (!uid) return;
   let pf = null;
   try {
-    const [perfil, adm] = await Promise.all([sb.from('perfis').select('nome,nome_confirmado').eq('id', uid), sb.rpc('e_admin')]);
+    const [perfil, adm, lib] = await Promise.all([sb.from('perfis').select('nome,nome_confirmado').eq('id', uid), sb.rpc('e_admin'), sb.rpc('e_acta')]);
     if (uid !== S.me) return;
     pf = perfil && perfil.data && perfil.data[0] || null;
     S.nome = pf ? str(pf.nome) : '';
     S.admin = !!(adm && adm.data === true);
+    S.ok = !(lib && lib.data === false);
   } catch (e) {}
   await carregar();
   if (uid === S.me && pf && !pf.nome_confirmado && pode()) abrirConta(true);
@@ -380,7 +474,7 @@ $('#fLogin').addEventListener('submit', async e => {
   btn.disabled = false;
   if (r.error) {
     const c = r.error.code || '', m = String(r.error.message || '');
-    return msg('#lMsg', c === 'invalid_credentials' || /invalid login/i.test(m) ? 'E-mail ou senha incorretos.'
+    return msg('#lMsg', c === 'invalid_credentials' || /invalid login/i.test(m) ? 'E-mail ou senha incorretos. Se é o seu primeiro acesso, clique em “Primeiro acesso” e use o seu código.'
       : c === 'email_not_confirmed' || /not confirmed/i.test(m) ? 'Seu cadastro ainda não foi confirmado. Fale com o responsável pelo site.'
       : r.error.status === 429 ? 'Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.'
       : 'Não foi possível entrar agora. Verifique sua conexão e tente de novo.', 'err');
@@ -390,9 +484,96 @@ $('#fLogin').addEventListener('submit', async e => {
 });
 $('#bSair').addEventListener('click', sair);
 
+// primeiro acesso: a pessoa cria a própria senha com o código pessoal que recebeu
+$('#fPrim').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!sb) return;
+  const email = $('#faEmail').value.trim().toLowerCase();
+  const codigo = $('#faCod').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const s1 = $('#faSenha').value, s2 = $('#faSenha2').value;
+  if (!acta(email)) { $('#faEmail').focus(); return msg('#faMsg', 'Use o seu e-mail @acta.com.br.', 'err'); }
+  if (codigo.length !== 8) { $('#faCod').focus(); return msg('#faMsg', 'O código tem 8 letras e números. Confira o que você recebeu.', 'err'); }
+  if (s1.length < 8) { $('#faSenha').focus(); return msg('#faMsg', 'A senha precisa ter pelo menos 8 caracteres.', 'err'); }
+  if (s1 !== s2) { $('#faSenha2').focus(); return msg('#faMsg', 'As duas senhas não são iguais.', 'err'); }
+  const btn = e.target.querySelector('[type=submit]'); btn.disabled = true;
+  msg('#faMsg', 'Criando sua senha…');
+  let r;
+  try { r = await sb.auth.signUp({ email, password: s1, options: { data: { codigo } } }); } catch (err) { r = { error: err || {} }; }
+  btn.disabled = false;
+  if (r.error) {
+    const c = r.error.code || '', m = String(r.error.message || '');
+    return msg('#faMsg', c === 'user_already_exists' || /already registered/i.test(m) ? 'Este e-mail já tem senha. Volte e use “Entrar”. Se esqueceu a senha, fale com o responsável pelo site.'
+      : c === 'weak_password' ? 'A senha foi recusada por ser fraca: misture letras e números.'
+      : c === 'signup_disabled' || /signups? not allowed/i.test(m) ? 'O primeiro acesso está desligado no momento. Fale com o responsável pelo site.'
+      : r.error.status === 429 ? 'Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.'
+      : r.error.status === 500 || /database error/i.test(m) ? 'E-mail ou código não conferem. Confira o código (8 letras e números; vale uma vez só) ou peça um novo ao responsável pelo site.'
+      : 'Não foi possível criar a senha agora. Verifique sua conexão e tente de novo.', 'err');
+  }
+  const ses = r.data && r.data.session;
+  e.target.reset();
+  if (!ses) return msg('#faMsg', 'Senha criada. Volte para “Entrar” e use o seu e-mail e a senha que você criou.', 'ok');
+  msg('#faMsg', '');
+  history.replaceState(null, '', '#inicio');
+  aoEntrar(ses);
+});
+
+// lista geral
+$('#flg').addEventListener('input', e => { S.lq = e.target.value; renderLista(); });
+$('#flg').addEventListener('keydown', e => { if (e.key === 'Escape') { e.target.value = ''; S.lq = ''; renderLista(); } });
+document.querySelectorAll('[data-lg]').forEach(b => b.addEventListener('click', () => { S.lg = b.dataset.lg; renderLista(); }));
+$('#lgIdx').addEventListener('click', e => { const b = e.target.closest('[data-ir]'); const el = b && document.getElementById(b.dataset.ir); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+$('#lgPrint').addEventListener('click', () => window.print());
+
+// acessos
+$('#fAcesso').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!S.admin) return;
+  const partes = $('#acEmails').value.split(/[\s,;<>()"'\[\]]+/).map(s => s.trim().toLowerCase().replace(/^mailto:/, '')).filter(s => s.includes('@'));
+  const emails = [...new Set(partes.filter(s => EMAIL_ACTA.test(s)))], fora = [...new Set(partes.filter(s => !EMAIL_ACTA.test(s)))];
+  const ign = fora.length ? ` Ignorados (não são @acta.com.br): ${fora.join(', ')}.` : '';
+  if (!emails.length) { $('#acEmails').focus(); return msg('#acMsg', 'Cole pelo menos um e-mail @acta.com.br.' + ign, 'err'); }
+  const btn = e.target.querySelector('[type=submit]'); btn.disabled = true;
+  msg('#acMsg', 'Liberando…');
+  let r;
+  try { r = await sb.rpc('liberar_acessos', { p_emails: emails }); } catch (err) { r = { error: err || {} }; }
+  btn.disabled = false;
+  if (r.error) return msg('#acMsg', erroMsg(r.error, true), 'err');
+  const novos = (r.data || []).filter(x => x.novo).length, ja = emails.length - novos;
+  $('#acEmails').value = '';
+  msg('#acMsg', `${novos ? plural(novos, 'e-mail liberado', 'e-mails liberados') : 'Nenhum e-mail novo'}${ja ? ` (${ja} já ${ja === 1 ? 'estava' : 'estavam'} na lista)` : ''}.${ign}${novos ? ' Agora envie o código a cada pessoa.' : ''}`, 'ok');
+  await carregarAcessos();
+});
+$('#acList').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-ac]'); if (!b || !S.admin) return;
+  const em = b.dataset.e, x = (S.ac || []).find(y => y.email === em); if (!x) return;
+  const ac = b.dataset.ac;
+  if (ac === 'copiar') {
+    const ok = await copiar(mensagem(x));
+    return msg('#acMsg2', ok ? `Mensagem para ${em} copiada. Cole no Teams ou no e-mail.` : 'Não foi possível copiar aqui. Use “Enviar pelo Outlook”.', ok ? 'ok' : 'err');
+  }
+  if (ac === 'remover' && !confirma('a:' + em)) return;
+  b.disabled = true;
+  let r;
+  try { r = await sb.rpc(ac === 'novo' ? 'novo_codigo_acesso' : 'remover_acesso', { p_email: em }); } catch (err) { r = { error: err || {} }; }
+  if (r.error) { b.disabled = false; return msg('#acMsg2', erroMsg(r.error, true), 'err'); }
+  msg('#acMsg2', ac === 'novo' ? `Novo código gerado para ${em}. O código anterior deixou de valer.` : `${em} saiu da lista e não vê mais o conteúdo. Para devolver o acesso, libere o e-mail de novo.`, 'ok');
+  await carregarAcessos();
+});
+$('#acCsv').addEventListener('click', () => {
+  const l = S.ac || []; if (!l.length) return;
+  const cel = v => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+  const linhas = [['E-mail', 'Nome', 'Situação', 'Código', 'Link do primeiro acesso'].map(cel).join(';'),
+    ...l.map(x => [x.email, S.acNomes[x.email] || '', x.usado_em ? 'Já tem senha' : 'Aguardando primeiro acesso', fmtCod(x.codigo), x.codigo ? linkSite() + '#primeiro-acesso' : ''].map(cel).join(';'))];
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + linhas.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'acessos-faq-rtc.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+});
+
 function abrirConta(primeira) {
   $('#dTit').textContent = primeira ? 'Boas-vindas ao FAQ RTC' : 'Minha conta';
-  $('#dSub').textContent = primeira ? 'Confirme como seu nome deve aparecer nas perguntas e respostas. Se quiser, troque também a senha que você recebeu.' : S.email;
+  $('#dSub').textContent = primeira ? 'Confirme como seu nome deve aparecer nas perguntas e respostas.' : S.email;
   $('#cNome').value = S.nome; $('#cSenha').value = ''; msg('#cMsg', '');
   $('#dConta').showModal(); $('#cNome').focus();
 }
