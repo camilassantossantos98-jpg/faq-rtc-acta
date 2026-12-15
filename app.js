@@ -42,7 +42,7 @@ const sb = configurado ? window.supabase.createClient(CFG.url, CFG.chave) : null
 
 const P = new Map(), R = new Map();
 const S = { pronto: !sb, me: '', email: '', nome: '', admin: false, ok: true, pOk: false, fail: false, ultima: 0, vis: '',
-  q: '', fq: '', lq: '', lg: 'todas', ac: null, acFail: false, acNomes: {}, cur: { v: '', a: null }, edit: null, openEd: null, pre: null, preq: '', names: {}, del: {} };
+  q: '', fq: '', lq: '', lg: 'todas', sel: new Set(), imp: false, ac: null, acFail: false, acNomes: {}, cur: { v: '', a: null }, edit: null, openEd: null, pre: null, preq: '', names: {}, del: {} };
 
 const resps = id => R.get(id) || [];
 const temResp = id => resps(id).length > 0;
@@ -187,9 +187,25 @@ function renderSumario() {
   $('#sumList').innerHTML = e ? `<p class="vazio">${esc(e)}</p>` : (t.length && !hits ? `<p class="vazio">Nenhuma pergunta encontrada para “${esc(S.fq.trim())}”.</p>` : html);
 }
 
-// lista geral: todas as perguntas com as respostas completas, numa página só
+// lista geral: todas as perguntas com as respostas completas, numa página só.
+// Cada pessoa marca o que quer imprimir; a marcação fica guardada neste navegador, por login.
+const selKey = () => 'faq-rtc-impressao:' + S.me;
+function carregaSel() { try { return new Set(JSON.parse(localStorage.getItem(selKey()) || '[]')); } catch (e) { return new Set(); } }
+function salvaSel() { try { localStorage.setItem(selKey(), JSON.stringify([...S.sel])); } catch (e) {} }
+function updSel() {
+  const n = [...S.sel].filter(id => P.has(id)).length;
+  document.querySelectorAll('#lgList .lg-q').forEach(a => a.classList.toggle('sel', S.sel.has(a.dataset.id)));
+  document.querySelectorAll('#lgList .lg-sec').forEach(sec => {
+    const cbs = [...sec.querySelectorAll('input[data-sel]')], k = cbs.filter(c => c.checked).length, g = sec.querySelector('input[data-selg]');
+    if (g) { g.checked = k > 0 && k === cbs.length; g.indeterminate = k > 0 && k < cbs.length; }
+    sec.classList.toggle('tem-sel', k > 0);
+  });
+  $('#lgPrint').textContent = !n ? 'Imprimir ou salvar em PDF' : n === 1 ? 'Imprimir a pergunta marcada' : `Imprimir as ${n} marcadas`;
+  $('#lgSelTxt').textContent = n ? `${plural(n, 'pergunta marcada', 'perguntas marcadas')} para imprimir.` : 'Marque as perguntas que quer imprimir. Sem marcação, o botão imprime tudo o que está na tela.';
+  $('#lgLimpar').hidden = !n;
+}
 function renderLista() {
-  const t = toks(S.lq), f = S.lg, tot = all().length;
+  const t = S.imp ? [] : toks(S.lq), f = S.imp ? 'todas' : S.lg, tot = all().length;
   let n = 0;
   const secs = grupos().map(g => {
     const its = g.itens.map((q, j) => ({ q, num: g.n + '.' + (j + 1) }))
@@ -200,13 +216,18 @@ function renderLista() {
   }).filter(Boolean);
   document.querySelectorAll('[data-lg]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lg === f)));
   const e = estado();
-  $('#lgSub').textContent = e || (n === tot ? `${plural(tot, 'pergunta', 'perguntas')} numa página só, por assunto, cada uma com a resposta completa.` : `Mostrando ${n} de ${plural(tot, 'pergunta', 'perguntas')}.`);
+  const nSel = [...S.sel].filter(id => P.has(id)).length;
+  $('#lgSub').textContent = e || (S.imp ? `${plural(nSel, 'pergunta selecionada', 'perguntas selecionadas')}, por assunto, com a resposta completa.`
+    : n === tot ? `${plural(tot, 'pergunta', 'perguntas')} numa página só, por assunto, cada uma com a resposta completa.` : `Mostrando ${n} de ${plural(tot, 'pergunta', 'perguntas')}.`);
   $('#lgIdx').innerHTML = secs.length > 1 ? secs.map(({ g, its }) => `<button type="button" data-ir="l-${g.slug}">${g.n}. ${esc(g.nome)}<b>${its.length}</b></button>`).join('') : '';
-  $('#lgList').innerHTML = e ? `<p class="vazio">${esc(e)}</p>` : secs.length ? secs.map(({ g, its }) => `<section class="lg-sec" id="l-${g.slug}"><h2>${g.n}. ${esc(g.nome)}</h2>` +
-    its.map(({ q, num }) => `<article class="lg-q"><h3><span class="n">${num}</span><span>${t.length ? hl(q.texto, t) : esc(q.texto)}</span></h3>` +
+  $('#lgList').innerHTML = e ? `<p class="vazio">${esc(e)}</p>` : secs.length ? secs.map(({ g, its }) => `<section class="lg-sec" id="l-${g.slug}">` +
+    `<h2><label class="lg-sel"><input type="checkbox" data-selg="${g.slug}"><span class="sr">Marcar para imprimir todas as perguntas de ${esc(g.nome)}</span></label>${g.n}. ${esc(g.nome)}</h2>` +
+    its.map(({ q, num }) => `<article class="lg-q" data-id="${esc(q.id)}"><div class="lg-top"><label class="lg-sel"><input type="checkbox" data-sel="${esc(q.id)}"${S.sel.has(q.id) ? ' checked' : ''}><span class="sr">Marcar a pergunta ${num} para imprimir</span></label>` +
+      `<h3><span class="n">${num}</span><span>${t.length ? hl(q.texto, t) : esc(q.texto)}</span></h3></div>` +
       (q.detalhe ? `<div class="ctx"><b>Contexto enviado</b><div class="rich">${rich(q.detalhe)}</div></div>` : '') + resposta(q, false) +
       `<p class="lg-link"><a href="#pergunta-${esc(q.id)}">${temResp(q.id) ? 'Abrir a página desta pergunta' : 'Abrir a pergunta para responder'}</a></p></article>`).join('') + '</section>').join('')
     : `<p class="vazio">Nenhuma pergunta encontrada${t.length ? ` para “${esc(S.lq.trim())}”` : ''}.</p>`;
+  updSel();
 }
 
 /* ---------- acessos (administrador) ---------- */
@@ -415,6 +436,7 @@ async function aoEntrar(sessao) {
   const primeira = !S.pronto; S.pronto = true;
   if (uid === S.me && !primeira) return;
   S.me = uid; S.email = u ? str(u.email) : ''; S.nome = ''; S.admin = false; S.ok = true; S.pOk = false; S.fail = false; S.del = {}; S.ac = null; S.acNomes = {};
+  S.sel = uid ? carregaSel() : new Set();
   P.clear(); R.clear(); S.names = {};
   if ($('#dConta').open) $('#dConta').close();
   route();
@@ -522,7 +544,27 @@ $('#flg').addEventListener('input', e => { S.lq = e.target.value; renderLista();
 $('#flg').addEventListener('keydown', e => { if (e.key === 'Escape') { e.target.value = ''; S.lq = ''; renderLista(); } });
 document.querySelectorAll('[data-lg]').forEach(b => b.addEventListener('click', () => { S.lg = b.dataset.lg; renderLista(); }));
 $('#lgIdx').addEventListener('click', e => { const b = e.target.closest('[data-ir]'); const el = b && document.getElementById(b.dataset.ir); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-$('#lgPrint').addEventListener('click', () => window.print());
+$('#lgList').addEventListener('change', e => {
+  const c = e.target;
+  if (c.matches('input[data-sel]')) c.checked ? S.sel.add(c.dataset.sel) : S.sel.delete(c.dataset.sel);
+  else if (c.matches('input[data-selg]')) c.closest('.lg-sec').querySelectorAll('input[data-sel]').forEach(x => { x.checked = c.checked; c.checked ? S.sel.add(x.dataset.sel) : S.sel.delete(x.dataset.sel); });
+  else return;
+  salvaSel(); updSel();
+});
+$('#lgTodas').addEventListener('click', () => { document.querySelectorAll('#lgList input[data-sel]').forEach(x => { x.checked = true; S.sel.add(x.dataset.sel); }); salvaSel(); updSel(); });
+$('#lgLimpar').addEventListener('click', () => { S.sel.clear(); document.querySelectorAll('#lgList input[data-sel]').forEach(x => { x.checked = false; }); salvaSel(); updSel(); });
+// com perguntas marcadas, imprime só elas (mesmo as que o filtro da tela esconde); sem marcação, imprime o que está na tela
+$('#lgPrint').addEventListener('click', () => {
+  const soMarcadas = [...S.sel].some(id => P.has(id));
+  if (soMarcadas) { S.imp = true; renderLista(); document.body.classList.add('imp-sel'); }
+  let feito = false;
+  const fim = () => {
+    if (feito) return; feito = true; removeEventListener('afterprint', fim);
+    if (soMarcadas) { S.imp = false; document.body.classList.remove('imp-sel'); renderLista(); }
+  };
+  addEventListener('afterprint', fim);
+  window.print();
+});
 
 // acessos
 $('#fAcesso').addEventListener('submit', async e => {

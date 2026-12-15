@@ -273,3 +273,23 @@ table.ac{width:100%;border-collapse:collapse;font-size:15px;min-width:640px}
 
 /* topo: com mais links no menu, o subtítulo da marca some em telas médias para caber numa linha */
 @media(max-width:1400px){.brand span{display:none}}
+
+/* lista geral: marcar perguntas para imprimir */
+.lg-selbar{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;margin:10px 0 0;font-size:14.5px;color:var(--mut)}
+.lg-selbar span{margin-right:6px}
+.lnk{font:inherit;font-size:14.5px;font-weight:700;color:var(--gd);background:none;border:0;padding:0 6px;min-height:44px;text-decoration:underline;cursor:pointer}
+.lg-sel{display:inline-flex;align-items:center;justify-content:center;width:28px;min-height:30px;flex:none;cursor:pointer}
+.lg-sel input{width:20px;height:20px;padding:0;margin:0;border:0;accent-color:var(--g);cursor:pointer}
+.lg-sec > h2{display:flex;gap:10px;align-items:center}
+.lg-top{display:flex;gap:10px;align-items:flex-start;margin-bottom:12px}
+.lg-top .lg-sel{min-height:26px}
+.lg-q h3{margin:0}
+.lg-q.sel{background:linear-gradient(90deg,var(--gl),transparent 70%);border-radius:0 0 0 0}
+.lg-q > .resp,.lg-q > .ctx,.lg-q > .aguarda,.lg-q > .lg-link{margin-left:84px}
+@media(max-width:600px){.lg-q > .resp,.lg-q > .ctx,.lg-q > .aguarda,.lg-q > .lg-link{margin-left:0}}
+@media print{
+  .lg-sel,.lg-selbar{display:none!important}
+  .lg-q.sel{background:none}
+  .lg-q > .resp,.lg-q > .ctx,.lg-q > .aguarda{margin-left:46px}
+  body.imp-sel .lg-q:not(.sel),body.imp-sel .lg-sec:not(.tem-sel){display:none!important}
+}
