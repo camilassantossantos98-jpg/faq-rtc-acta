@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>FAQ RTC | ACTA</title>
+<link rel="icon" href="logo-acta.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap bar">
+    <a href="#inicio" class="brand"><img src="logo-acta.png" alt="ACTA Consultores" width="117" height="54"><span>FAQ Reforma Tributária</span></a>
+    <span class="equipe" id="equipe" hidden>Administrador do site</span>
+    <nav class="nav" id="nav" aria-label="Principal" hidden>
+      <a href="#inicio" data-r="inicio">Início</a>
+      <a href="#sumario" data-r="sumario">Sumário</a>
+      <a href="#pendentes" data-r="pendentes">Aguardando resposta <b id="nPend"></b></a>
+      <a href="#enviar" class="cta" data-r="enviar">Enviar dúvida</a>
+    </nav>
+    <div class="conta" id="conta" hidden>
+      <button type="button" id="bConta" title="Meu nome e minha senha"></button>
+      <button type="button" id="bSair">Sair</button>
+    </div>
+  </div>
+</header>
+<div class="banner" id="aviso" hidden><div class="wrap" id="avisoTxt"></div></div>
+
+<main>
+  <section id="v-carregando" class="view">
+    <p class="wrap vazio">Carregando…</p>
+  </section>
+
+  <section id="v-login" class="view" hidden>
+    <div class="login-wrap">
+      <form id="fLogin" class="login-card" novalidate>
+        <img src="logo-acta.png" alt="ACTA Consultores" width="117" height="54">
+        <h1>FAQ Reforma Tributária</h1>
+        <p class="sub">Acesso restrito à equipe ACTA. Entre com seu e-mail @acta.com.br e a sua senha.</p>
+        <div class="field"><label for="lEmail">E-mail</label><input id="lEmail" type="email" autocomplete="username" inputmode="email" placeholder="nome@acta.com.br"></div>
+        <div class="field"><label for="lSenha">Senha</label><input id="lSenha" type="password" autocomplete="current-password"></div>
+        <p class="msg" id="lMsg" role="status"></p>
+        <button class="btn" type="submit">Entrar</button>
+        <p class="ajuda">Esqueceu a senha ou ainda não tem acesso? Fale com o responsável pelo site.</p>
+      </form>
+    </div>
+  </section>
+
+  <section id="v-inicio" class="view" hidden>
+    <div class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <p class="kicker">Reforma Tributária do Consumo · EC nº 132/23 e LC nº 214/25</p>
+          <h1>Dúvidas sobre IBS, CBS e Imposto Seletivo, respondidas pela ACTA</h1>
+          <label class="search"><span class="sr">Buscar no FAQ</span>
+            <input id="q" type="search" placeholder="Busque por tema, palavra ou artigo: split payment, crédito, art. 47…" autocomplete="off">
+          </label>
+          <div class="stats" id="stats"></div>
+        </div>
+        <aside class="toc-card">
+          <h2>Sumário por assunto</h2>
+          <ol id="tocHome" class="toc"></ol>
+          <a href="#sumario" class="more">Ver o sumário completo, pergunta a pergunta</a>
+        </aside>
+      </div>
+    </div>
+    <section id="resultados" class="wrap results" hidden>
+      <h2 id="resTit"></h2>
+      <ul class="qlist" id="resList"></ul>
+    </section>
+    <div id="homeBody">
+      <div class="wrap two">
+        <section><h2>Respondidas recentemente</h2><ul id="recentes" class="qlist"></ul></section>
+        <section><h2>Aguardando resposta</h2><ul id="pendHome" class="qlist"></ul><a href="#pendentes" class="more">Ver todas</a></section>
+      </div>
+      <div class="cta-band"><div class="wrap"><p><b>Não encontrou sua dúvida?</b> Envie para a equipe ACTA. Ela entra no sumário na hora e a resposta fica vinculada a ela.</p><a href="#enviar" class="btn light">Enviar dúvida</a></div></div>
+    </div>
+  </section>
+
+  <section id="v-sumario" class="view" hidden>
+    <div class="band"><div class="wrap">
+      <p class="crumb"><a href="#inicio">Início</a> › Sumário</p>
+      <h1>Sumário por assunto</h1>
+      <p class="sub">Todas as perguntas, organizadas por assunto e numeradas para referência.</p>
+      <label class="filtro"><span class="sr">Filtrar o sumário</span><input id="fsum" type="search" placeholder="Filtrar perguntas do sumário" autocomplete="off"></label>
+    </div></div>
+    <div class="wrap sec">
+      <p class="legenda"><i class="dot ok"></i> respondida <i class="dot"></i> aguardando resposta</p>
+      <div class="sum" id="sumList"></div>
+    </div>
+  </section>
+
+  <section id="v-assunto" class="view" hidden>
+    <div class="band"><div class="wrap">
+      <p class="crumb"><a href="#inicio">Início</a> › <a href="#sumario">Sumário</a> › Assunto</p>
+      <h1 id="aTit"></h1>
+      <p class="sub" id="aSub"></p>
+    </div></div>
+    <div class="wrap page">
+      <div id="aList"></div>
+      <aside class="side"><h3>Assuntos</h3><ol class="toc" id="aToc"></ol><a class="btn ghost" id="aEnviar" href="#enviar" data-pre="">Enviar dúvida neste assunto</a></aside>
+    </div>
+  </section>
+
+  <section id="v-pergunta" class="view" hidden>
+    <div class="wrap page qpage">
+      <article>
+        <div id="pqMain"></div>
+        <div id="pqEdit"></div>
+        <p class="msg" id="pqMsg" role="status"></p>
+      </article>
+      <aside class="side" id="pqSide"></aside>
+    </div>
+  </section>
+
+  <section id="v-pendentes" class="view" hidden>
+    <div class="band"><div class="wrap">
+      <p class="crumb"><a href="#inicio">Início</a> › Aguardando resposta</p>
+      <h1>Perguntas aguardando resposta</h1>
+      <p class="sub" id="pSub"></p>
+    </div></div>
+    <div class="wrap page">
+      <ul class="qlist" id="pList"></ul>
+      <aside class="side"><h3>Como funciona</h3><p>Qualquer pessoa da equipe ACTA pode enviar dúvidas e responder. A resposta fica vinculada à pergunta, que passa a aparecer como respondida no sumário. Ninguém altera o que outra pessoa escreveu.</p><a class="btn" href="#enviar">Enviar dúvida</a></aside>
+    </div>
+  </section>
+
+  <section id="v-enviar" class="view" hidden>
+    <div class="band"><div class="wrap">
+      <p class="crumb"><a href="#inicio">Início</a> › Enviar dúvida</p>
+      <h1>Envie sua dúvida sobre a reforma</h1>
+      <p class="sub">A pergunta entra no sumário na hora, como aguardando resposta. Quando a equipe ACTA responder, a resposta fica vinculada a ela.</p>
+    </div></div>
+    <div class="wrap page">
+      <form id="fEnviar" class="form" novalidate>
+        <p class="msg note" id="eBloq" hidden></p>
+        <div class="field"><label for="eTexto">Sua pergunta</label><textarea id="eTexto" rows="3" maxlength="400" placeholder="Ex.: Como fica o crédito de IBS e CBS na compra de ativo imobilizado?"></textarea></div>
+        <div class="field"><label for="eDet">Contexto <span class="opt">(opcional)</span></label><small>Descreva a operação ou o cenário. Não inclua dados confidenciais: CNPJ, valores, nomes de clientes ou fornecedores.</small><textarea id="eDet" rows="5" maxlength="2000"></textarea></div>
+        <div class="field"><label for="eAss">Assunto</label><select id="eAss"></select></div>
+        <div class="field" id="eOutroBox" hidden><label for="eOutro">Nome do novo assunto</label><input id="eOutro" maxlength="80" autocomplete="off"></div>
+        <p class="msg" id="eMsg" role="status"></p>
+        <button class="btn" type="submit">Enviar pergunta</button>
+      </form>
+      <aside class="side"><h3>Antes de enviar</h3><ul class="dicas"><li>Busque no sumário: sua dúvida pode já estar respondida.</li><li>Uma pergunta por envio, com o cenário no campo de contexto.</li><li>Todas as pessoas com acesso ao site veem as perguntas enviadas.</li><li>Revise antes de enviar: depois de enviada, a pergunta não pode ser alterada.</li></ul><a href="#sumario" class="btn ghost">Abrir o sumário</a></aside>
+    </div>
+  </section>
+</main>
+
+<dialog id="dConta" aria-labelledby="dTit">
+  <form id="fConta" class="form" novalidate>
+    <h2 id="dTit">Minha conta</h2>
+    <p class="sub" id="dSub"></p>
+    <div class="field"><label for="cNome">Seu nome</label><small>É assim que você aparece nas perguntas e respostas.</small><input id="cNome" maxlength="80" autocomplete="name"></div>
+    <div class="field"><label for="cSenha">Nova senha <span class="opt">(opcional)</span></label><small>Deixe em branco para manter a senha atual. Mínimo de 8 caracteres.</small><input id="cSenha" type="password" autocomplete="new-password"></div>
+    <p class="msg" id="cMsg" role="status"></p>
+    <div class="acts"><button class="btn" type="submit">Salvar</button><button class="btn ghost" type="button" id="cFechar">Fechar</button></div>
+  </form>
+</dialog>
+
+<footer>
+  <div class="wrap">
+    <img src="logo-acta.png" alt="ACTA Consultores" width="117" height="54">
+    <p>FAQ da Reforma Tributária do Consumo · EC nº 132/23 e LC nº 214/25.<br>As respostas têm caráter informativo, refletem a legislação vigente na data de cada resposta e não substituem a análise do caso concreto.</p>
+  </div>
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js" integrity="sha384-WNkkpSDVun++lc5olg6hk3UJoG6WIndnfdfLtjOTYBJYWqroRMUETn46wGgXAmM5" crossorigin="anonymous"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
